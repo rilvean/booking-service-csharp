@@ -16,7 +16,7 @@ public class Booking
     public DateTimeOffset CreatedAt { get; private set; }
     public Guid? CatalogRequestId { get; private set; }
 
-    // TODO: Task 01 — время, когда была запрошена отмена подтверждённого бронирования
+    // INFO TODO: Task 01 — время, когда была запрошена отмена подтверждённого бронирования
     public DateTimeOffset? CancellationRequestedAt { get; private set; }
 
     // TODO: Task 03 — версия для оптимистичной блокировки (EF Core xmin)
@@ -79,16 +79,24 @@ public class Booking
 
     /// <summary>
     /// Отменить бронирование с учётом бизнес-правил.
-    /// TODO: Task 01 — добавить обработку статуса Confirmed (→ CancellationPending)
+    /// DONE TODO: Task 01 — добавить обработку статуса Confirmed (→ CancellationPending)
     /// </summary>
     public void Cancel(DateOnly currentDate)
     {
+        if (currentDate >= BookedFrom)
+            throw new BusinessException("Нельзя отменить уже начавшееся бронирование");
+        
         switch (Status)
         {
             case BookingStatus.AwaitConfirmation:
                 // Бронирование ещё не подтверждено Catalog Service —
                 // отменяем немедленно, откат не нужен
                 Status = BookingStatus.Cancelled;
+                break;
+
+            case BookingStatus.Confirmed:
+                Status = BookingStatus.CancellationPending;
+                CancellationRequestedAt = DateTimeOffset.UtcNow;
                 break;
 
             case BookingStatus.None:
@@ -98,9 +106,29 @@ public class Booking
         }
     }
 
-    // TODO: Task 01 — завершить отмену: CancellationPending → Cancelled
-    public void CompleteCancellation() => throw new NotImplementedException();
+    // DONE TODO: Task 01 — завершить отмену: CancellationPending → Cancelled
+    public void CompleteCancellation()
+    {
+        if (Status == BookingStatus.Cancelled)
+            return;
+        
+        if (Status != BookingStatus.CancellationPending)
+            throw new BusinessException("Некорректный статус для завершения отмены");
+            
+        Status = BookingStatus.Cancelled;
+        CancellationRequestedAt = null;
+    }
 
-    // TODO: Task 01 — откатить отмену: CancellationPending → Confirmed (при ошибке DLQ)
-    public void RollbackCancellation() => throw new NotImplementedException();
+    // DONE TODO: Task 01 — откатить отмену: CancellationPending → Confirmed (при ошибке DLQ)
+    public void RollbackCancellation()
+    {
+        if (Status == BookingStatus.Confirmed)
+            return;
+        
+        if (Status != BookingStatus.CancellationPending)
+            throw new BusinessException("Некорректный статус для отката отмены");
+            
+        Status = BookingStatus.Confirmed;
+        CancellationRequestedAt = null;
+    }
 }

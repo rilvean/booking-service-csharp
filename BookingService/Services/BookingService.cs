@@ -179,8 +179,24 @@ public class BookingService
             booking.Id, booking.Status);
     }
 
-    // TODO: Task 01 — откат отмены бронирования (компенсирующая транзакция)
-    public Task HandleCancellationError(Guid requestId) => throw new NotImplementedException();
+    // DONE TODO: Task 01 — откат отмены бронирования (компенсирующая транзакция)
+    public async Task HandleCancellationError(Guid requestId)
+    {
+        _logger.LogInformation("Получена ошибка отмены бронирования: requestId={RequestId}", requestId);
+
+        var booking = await _repository.FindByCatalogRequestIdAsync(requestId);
+        if (booking is null)
+        {
+            _logger.LogWarning("Бронирование не найдено по requestId: {RequestId}. Событие проигнорировано.", requestId);
+            return;
+        }
+        
+        booking.RollbackCancellation();
+        await _repository.SaveAsync(booking);
+            
+        _logger.LogInformation("Успешный откат ошибки отмены бронирования: id={Id}, новый статус={Status}",
+            booking.Id, booking.Status);
+    }
 
     /// <summary>Устаревший метод-заглушка — используйте HandleCancellationError</summary>
     public Task HandleError(Guid requestId) => HandleCancellationError(requestId);
