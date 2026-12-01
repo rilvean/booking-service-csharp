@@ -66,9 +66,41 @@ public class BookingRepository
         await _context.SaveChangesAsync();
     }
 
-    // TODO: Task 02 — реализовать агрегирующий SQL-запрос статистики
-    public Task<StatisticsResponse> GetStatisticsAsync()
-        => throw new NotImplementedException();
+    // DONE TODO: Task 02 — реализовать агрегирующий SQL-запрос статистики
+    public async Task<StatisticsResponse> GetStatisticsAsync()
+    {
+        var byStatus = await _context.Bookings
+            .AsNoTracking()
+            .GroupBy(x => x.Status)
+            .Select(g => new StatusCount
+            {
+                Status = g.Key,
+                Count = g.Count(),
+            })
+            .OrderByDescending(g => g.Count)
+            .ToListAsync();
+
+        var topResources = await _context.Bookings
+            .AsNoTracking()
+            .GroupBy(x => x.ResourceId)
+            .Select(g => new ResourceCount
+            {
+                ResourceId = g.Key,
+                BookingCount = g.Count(),
+            })
+            .OrderByDescending(x => x.BookingCount)
+            .Take(5)
+            .ToListAsync();
+
+        var totalCount = _context.Bookings.AsNoTracking().Count();
+
+        return new StatisticsResponse
+        {
+            TotalCount = totalCount,
+            ByStatus = byStatus,
+            TopResources = topResources,
+        };
+    }
 
     // TODO: Task 03 — найти бронирования, застрявшие в CancellationPending
     public Task<List<Booking>> FindStuckCancellationsAsync(DateTimeOffset cancellationRequestedBefore)

@@ -66,4 +66,8 @@ public class BookingController : ControllerBase
     public async Task Cancel([FromRoute] long id)
         => await _bookingService.CancelBooking(id);
 
+    [HttpGet("statistics")]
+    [ProducesResponseType<StatisticsResponse>(StatusCodes.Status200OK)]
+    public Task<StatisticsResponse> Statistics()
+        => _bookingService.GetStatistics();
 }
