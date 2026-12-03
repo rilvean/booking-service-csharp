@@ -62,6 +62,10 @@ public class BookingDbContext : DbContext
             entity.Property(b => b.Version)
                 .IsRowVersion();
 
+            entity.Property(b => b.CancellationRetryCount)
+                .HasColumnName("cancellation_retry_count")
+                .IsRequired();
+
             entity.HasIndex(b => b.Status)
                 .HasDatabaseName("idx_bookings_status");
 

@@ -43,6 +43,10 @@ namespace BookingService.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("cancellation_requested_at");
 
+                    b.Property<int>("CancellationRetryCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("cancellation_retry_count");
+
                     b.Property<Guid?>("CatalogRequestId")
                         .HasColumnType("uuid")
                         .HasColumnName("catalog_request_id");

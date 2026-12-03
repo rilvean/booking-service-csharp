@@ -18,6 +18,8 @@ public class Booking
 
     public DateTimeOffset? CancellationRequestedAt { get; private set; }
 
+    public int CancellationRetryCount { get; private set; }
+
     // INFO TODO: Task 03 — версия для оптимистичной блокировки (EF Core xmin)
     public uint Version { get; private set; }
 
@@ -122,5 +124,11 @@ public class Booking
             
         Status = BookingStatus.Confirmed;
         CancellationRequestedAt = null;
+    }
+
+    public void UpdateCancellationRequestedAt()
+    {
+        CancellationRequestedAt = DateTimeOffset.UtcNow;
+        CancellationRetryCount++;
     }
 }

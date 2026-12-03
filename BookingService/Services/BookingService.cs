@@ -106,15 +106,25 @@ public class BookingService
             id, booking.Status);
     }
 
-    public Task RetryCancelBooking(Guid catalogRequestId)
+    public async Task RetryCancelBooking(Booking booking)
     {
+        if (booking.CatalogRequestId is not { } requestId)
+        {
+            throw new InvalidOperationException($"Бронирование id={booking.Id} не имеет значения для поля '{nameof(booking.CatalogRequestId)}'.");
+        }
+        
         var command = new CancelBookingJobByRequestIdRequest
         {
             EventId = Guid.NewGuid(),
-            RequestId = catalogRequestId
+            RequestId = requestId
         };
+
+        booking.UpdateCancellationRequestedAt();
+        await _repository.SaveAsync(booking);
         
-         return _publisher.PublishCancelBookingJob(command);
+        await _publisher.PublishCancelBookingJob(command);
+        
+        _logger.LogInformation("Повторяем попытку обработать зависшую отмену у брони id={Id}", booking.Id);
     }
 
     // === ЗАПРОСЫ (Queries) ===
@@ -162,8 +172,8 @@ public class BookingService
         {
             if (booking.Status != BookingStatus.AwaitConfirmation)
             {
-                _logger.LogWarning("Бронирование имеет некорректный статус для подтверждаения: '{Status}'. Событие проигнорировано.",
-                    booking.Status);
+                _logger.LogWarning("Бронирование id={Id} имеет некорректный статус для подтверждаения: '{Status}'. Событие проигнорировано.",
+                    booking.Id ,booking.Status);
                 return;
             }
 
