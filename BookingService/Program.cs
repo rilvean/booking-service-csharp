@@ -1,5 +1,6 @@
 using BookingService.Configuration;
 using BookingService.Exceptions;
+using BookingService.Infrastructure.BackgroundServices;
 using BookingService.Infrastructure.Data;
 using BookingService.Infrastructure.Messaging;
 using BookingService.Infrastructure.Messaging.Contracts;
@@ -46,6 +47,9 @@ builder.Services.AddScoped<BookingRepository>();
 builder.Services.AddScoped<BookingService.Services.BookingService>();
 builder.Services.AddScoped<BookingMapper>();
 builder.Services.AddSingleton<ICurrentDateTimeProvider, CurrentDateTimeProvider>();
+
+// ---- Background Workers ----
+builder.Services.AddHostedService<StuckCancellationsJob>();
 
 // ---- Messaging (Rebus + RabbitMQ) ----
 builder.Services.AddSingleton(rabbitMqSettings);

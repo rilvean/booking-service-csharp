@@ -106,6 +106,27 @@ public class BookingService
             id, booking.Status);
     }
 
+    public async Task RetryCancelBooking(Booking booking)
+    {
+        if (booking.CatalogRequestId is not { } requestId)
+        {
+            throw new InvalidOperationException($"Бронирование id={booking.Id} не имеет значения для поля '{nameof(booking.CatalogRequestId)}'.");
+        }
+        
+        var command = new CancelBookingJobByRequestIdRequest
+        {
+            EventId = Guid.NewGuid(),
+            RequestId = requestId
+        };
+
+        booking.UpdateCancellationRequestedAt();
+        await _repository.SaveAsync(booking);
+        
+        await _publisher.PublishCancelBookingJob(command);
+        
+        _logger.LogInformation("Повторяем попытку обработать зависшую отмену у брони id={Id}", booking.Id);
+    }
+
     // === ЗАПРОСЫ (Queries) ===
 
     /// <summary>Получить бронирование по ID</summary>
@@ -145,12 +166,43 @@ public class BookingService
 
         _logger.LogInformation("Найдено бронирование: id={Id}, статус={Status}. Подтверждаем...",
             booking.Id, booking.Status);
+        
+        const int maxAttempts = 3;
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            if (booking.Status != BookingStatus.AwaitConfirmation)
+            {
+                _logger.LogWarning("Бронирование id={Id} имеет некорректный статус для подтверждаения: '{Status}'. Событие проигнорировано.",
+                    booking.Id ,booking.Status);
+                return;
+            }
 
-        booking.Confirm();
-        await _repository.SaveAsync(booking);
+            _logger.LogInformation("Попытка {Attempt}/{MaxAttempts}",
+                attempt, maxAttempts);
+            
+            try
+            {
+                booking.Confirm();
+                await _repository.SaveAsync(booking);
 
-        _logger.LogInformation("Бронирование успешно подтверждено: id={Id}, новый статус={Status}",
-            booking.Id, booking.Status);
+                _logger.LogInformation("Бронирование успешно подтверждено: id={Id}, новый статус={Status}",
+                    booking.Id, booking.Status);
+                return;
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                if (attempt == maxAttempts)
+                {
+                    _logger.LogError(ex, "Не удалось обработать событие за отведенное кол-во попыток.");
+                    throw;
+                }
+                
+                foreach (var entry in ex.Entries)
+                {
+                    await entry.ReloadAsync();
+                }
+            }
+        }
     }
 
     /// <summary>

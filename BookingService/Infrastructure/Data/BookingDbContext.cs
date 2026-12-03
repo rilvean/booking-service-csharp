@@ -60,8 +60,13 @@ public class BookingDbContext : DbContext
                 .HasPrecision(3)
                 .IsRequired(false);
 
-            // TODO: Task 03 — убрать Ignore и настроить маппинг на системную колонку xmin
-            entity.Ignore(b => b.Version);
+            // DONE TODO: Task 03 — убрать Ignore и настроить маппинг на системную колонку xmin
+            entity.Property(b => b.Version)
+                .IsRowVersion();
+
+            entity.Property(b => b.CancellationRetryCount)
+                .HasColumnName("cancellation_retry_count")
+                .IsRequired();
 
             entity.HasIndex(b => b.Status)
                 .HasDatabaseName("idx_bookings_status");
@@ -71,6 +76,10 @@ public class BookingDbContext : DbContext
 
             entity.HasIndex(b => b.ResourceId)
                 .HasDatabaseName("idx_bookings_resource_id");
+            
+            entity.HasIndex(b => b.CancellationRequestedAt)
+                .HasDatabaseName("idx_bookings_cancellation_pending")
+                .HasFilter("status = 4");
         });
     }
 }

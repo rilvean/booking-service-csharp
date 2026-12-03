@@ -44,6 +44,10 @@ namespace BookingService.Infrastructure.Data.Migrations
                         .HasColumnType("timestamptz")
                         .HasColumnName("cancellation_requested_at");
 
+                    b.Property<int>("CancellationRetryCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("cancellation_retry_count");
+
                     b.Property<Guid?>("CatalogRequestId")
                         .HasColumnType("uuid")
                         .HasColumnName("catalog_request_id");
@@ -64,7 +68,17 @@ namespace BookingService.Infrastructure.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("user_id");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CancellationRequestedAt")
+                        .HasDatabaseName("idx_bookings_cancellation_pending")
+                        .HasFilter("status = 4");
 
                     b.HasIndex("ResourceId")
                         .HasDatabaseName("idx_bookings_resource_id");
