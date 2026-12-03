@@ -5,7 +5,7 @@
 namespace BookingService.Infrastructure.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class addversioncolumn : Migration
+    public partial class AddVersionColumn : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
