@@ -106,6 +106,17 @@ public class BookingService
             id, booking.Status);
     }
 
+    public Task RetryCancelBooking(Guid catalogRequestId)
+    {
+        var command = new CancelBookingJobByRequestIdRequest
+        {
+            EventId = Guid.NewGuid(),
+            RequestId = catalogRequestId
+        };
+        
+         return _publisher.PublishCancelBookingJob(command);
+    }
+
     // === ЗАПРОСЫ (Queries) ===
 
     /// <summary>Получить бронирование по ID</summary>
