@@ -5,9 +5,11 @@ namespace BookingService.Infrastructure.BackgroundServices;
 
 public class StuckCancellationsJob(
     IServiceScopeFactory scopeFactory,
-    Logger<StuckCancellationsJob> logger,
+    ILogger<StuckCancellationsJob> logger,
     ICurrentDateTimeProvider dateTimeProvider) : BackgroundService()
 {
+    const int MaxRetryCount = 3;
+    
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(5);
 
@@ -17,7 +19,15 @@ public class StuckCancellationsJob(
 
         do
         {
-            await ProcessStuckBookings();
+            try
+            {
+                await ProcessStuckBookings();
+            }
+            catch (Exception e)
+            {
+                logger.LogError(e, "Произошла ошибка при обработке зависших отмен. " +
+                    "Следующая попытка будет выполнена позже.");
+            }
         } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
@@ -32,16 +42,20 @@ public class StuckCancellationsJob(
 
         foreach (var booking in stackedBookings)
         {
+            if (booking.CancellationRetryCount >= MaxRetryCount)
+            {
+                logger.LogWarning("Превышенно максимальное число попыток отмены брони id={Id}. " +
+                    "Данная запись будет пропущена.", booking.Id);
+                continue;
+            }
+            
             try
             {
-                if (booking.CatalogRequestId.HasValue)
-                {
-                    await bookingService.RetryCancelBooking(booking.CatalogRequestId.Value);
-                }
+                await bookingService.RetryCancelBooking(booking);
             }
             catch (Exception e)
             {
-                logger.LogError(e, "Произошла ошибка во время обработки зависшей отмены");
+                logger.LogError(e, "Произошла ошибка во время обработки зависшей брони id={Id}", booking.Id);
             }
         }
     }
