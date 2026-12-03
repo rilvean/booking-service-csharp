@@ -103,6 +103,9 @@ public class BookingRepository
     }
 
     // TODO: Task 03 — найти бронирования, застрявшие в CancellationPending
-    public Task<List<Booking>> FindStuckCancellationsAsync(DateTimeOffset cancellationRequestedBefore)
-        => throw new NotImplementedException();
+    public Task<List<Booking>> FindStuckCancellationsAsync(DateTimeOffset cancellationRequestedBefore) 
+        => _context.Bookings
+                .Where(x => x.Status == BookingStatus.CancellationPending)
+                .Where(x => cancellationRequestedBefore >= x.CancellationRequestedAt)
+                .ToListAsync();
 }
