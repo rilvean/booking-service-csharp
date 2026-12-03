@@ -60,8 +60,9 @@ public class BookingDbContext : DbContext
                 .HasPrecision(3)
                 .IsRequired(false);
 
-            // TODO: Task 03 — убрать Ignore и настроить маппинг на системную колонку xmin
-            entity.Ignore(b => b.Version);
+            // DONE TODO: Task 03 — убрать Ignore и настроить маппинг на системную колонку xmin
+            entity.Property(b => b.Version)
+                .IsRowVersion();
 
             entity.HasIndex(b => b.Status)
                 .HasDatabaseName("idx_bookings_status");

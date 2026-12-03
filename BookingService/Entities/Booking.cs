@@ -19,7 +19,7 @@ public class Booking
     // INFO TODO: Task 01 — время, когда была запрошена отмена подтверждённого бронирования
     public DateTimeOffset? CancellationRequestedAt { get; private set; }
 
-    // TODO: Task 03 — версия для оптимистичной блокировки (EF Core xmin)
+    // INFO TODO: Task 03 — версия для оптимистичной блокировки (EF Core xmin)
     public uint Version { get; private set; }
 
     // Parameterless constructor required by EF Core
