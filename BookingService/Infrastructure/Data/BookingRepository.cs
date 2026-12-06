@@ -9,8 +9,6 @@ namespace BookingService.Infrastructure.Data;
 /// </summary>
 public class BookingRepository
 {
-    private const int MaxRetryCount = 3;
-    
     private readonly BookingDbContext _context;
 
     public BookingRepository(BookingDbContext context)
@@ -104,11 +102,9 @@ public class BookingRepository
         };
     }
 
-    // TODO: Task 03 — найти бронирования, застрявшие в CancellationPending
     public Task<List<Booking>> FindStuckCancellationsAsync(DateTimeOffset cancellationRequestedBefore) 
         => _context.Bookings
                 .Where(x => x.Status == BookingStatus.CancellationPending)
-                .Where(x => cancellationRequestedBefore >= x.CancellationRequestedAt &&
-                    x.CancellationRetryCount < MaxRetryCount)
+                .Where(x => cancellationRequestedBefore >= x.CancellationRequestedAt)
                 .ToListAsync();
 }

@@ -6,7 +6,7 @@ namespace BookingService.Infrastructure.BackgroundServices;
 public class StuckCancellationsJob(
     IServiceScopeFactory scopeFactory,
     ILogger<StuckCancellationsJob> logger,
-    ICurrentDateTimeProvider dateTimeProvider) : BackgroundService()
+    ICurrentDateTimeProvider dateTimeProvider) : BackgroundService
 {
     const int MaxRetryCount = 3;
     

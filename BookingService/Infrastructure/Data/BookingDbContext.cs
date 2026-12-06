@@ -58,7 +58,6 @@ public class BookingDbContext : DbContext
                 .HasColumnType("timestamp with time zone")
                 .IsRequired(false);
 
-            // DONE TODO: Task 03 — убрать Ignore и настроить маппинг на системную колонку xmin
             entity.Property(b => b.Version)
                 .IsRowVersion();
 

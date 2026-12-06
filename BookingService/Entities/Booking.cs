@@ -1,3 +1,4 @@
+using BookingService.Configuration;
 using BookingService.Exceptions;
 
 namespace BookingService.Entities;
@@ -20,7 +21,6 @@ public class Booking
 
     public int CancellationRetryCount { get; private set; }
 
-    // INFO TODO: Task 03 — версия для оптимистичной блокировки (EF Core xmin)
     public uint Version { get; private set; }
 
     // Parameterless constructor required by EF Core
@@ -106,6 +106,8 @@ public class Booking
             default:
                 throw new BusinessException("Некорректный статус для отмены");
         }
+        
+        CancellationRetryCount = 0;
     }
 
     public void CompleteCancellation()
@@ -115,6 +117,7 @@ public class Booking
             
         Status = BookingStatus.Cancelled;
         CancellationRequestedAt = null;
+        CancellationRetryCount = 0;
     }
 
     public void RollbackCancellation()
@@ -124,11 +127,15 @@ public class Booking
             
         Status = BookingStatus.Confirmed;
         CancellationRequestedAt = null;
+        CancellationRetryCount = 0;
     }
 
-    public void UpdateCancellationRequestedAt()
+    public void UpdateCancellationRequestedAt(ICurrentDateTimeProvider dateTimeProvider)
     {
-        CancellationRequestedAt = DateTimeOffset.UtcNow;
+        if (Status != BookingStatus.CancellationPending)
+            throw new BusinessException("Некорректный статус для обновления счетчика отмен");
+        
+        CancellationRequestedAt = dateTimeProvider.UtcNow();
         CancellationRetryCount++;
     }
 }

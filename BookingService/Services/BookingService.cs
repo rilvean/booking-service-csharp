@@ -110,7 +110,11 @@ public class BookingService
     {
         if (booking.CatalogRequestId is not { } requestId)
         {
-            throw new InvalidOperationException($"Бронирование id={booking.Id} не имеет значения для поля '{nameof(booking.CatalogRequestId)}'.");
+            _logger.LogWarning("Бронирование id={Id} не имеет значения для поля '{PropertyName}'.",
+                booking.Id, nameof(booking.CatalogRequestId));
+            
+            booking.UpdateCancellationRequestedAt(_dateTimeProvider);
+            return;
         }
         
         var command = new CancelBookingJobByRequestIdRequest
@@ -119,7 +123,7 @@ public class BookingService
             RequestId = requestId
         };
 
-        booking.UpdateCancellationRequestedAt();
+        booking.UpdateCancellationRequestedAt(_dateTimeProvider);
         await _repository.SaveAsync(booking);
         
         await _publisher.PublishCancelBookingJob(command);
