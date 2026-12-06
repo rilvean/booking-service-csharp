@@ -207,7 +207,6 @@ public class BookingService
     /// <summary>Устаревший метод-заглушка — используйте HandleCancellationError</summary>
     public Task HandleError(Guid requestId) => HandleCancellationError(requestId);
 
-    // DONE TODO: Task 02 — реализовать агрегирующий запрос статистики бронирований
     public Task<StatisticsResponse> GetStatistics() => _repository.GetStatisticsAsync();
 
     // TODO: Task 04 — возвращать историю изменений статусов для указанного бронирования
