@@ -1,4 +1,3 @@
-// INFO TODO: [Task 02] DTO ответа для endpoint GET api/bookings/statistics
 using BookingService.Entities;
 
 namespace BookingService.Dto.Response;

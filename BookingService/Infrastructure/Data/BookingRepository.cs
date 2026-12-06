@@ -66,7 +66,6 @@ public class BookingRepository
         await _context.SaveChangesAsync();
     }
 
-    // DONE TODO: Task 02 — реализовать агрегирующий SQL-запрос статистики
     public async Task<StatisticsResponse> GetStatisticsAsync()
     {
         var byStatus = await _context.Bookings
@@ -89,10 +88,11 @@ public class BookingRepository
                 BookingCount = g.Count(),
             })
             .OrderByDescending(x => x.BookingCount)
+            .ThenBy(x => x.ResourceId)
             .Take(5)
             .ToListAsync();
 
-        var totalCount = _context.Bookings.AsNoTracking().Count();
+        var totalCount = await _context.Bookings.CountAsync();
 
         return new StatisticsResponse
         {
