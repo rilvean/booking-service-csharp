@@ -16,7 +16,6 @@ public class Booking
     public DateTimeOffset CreatedAt { get; private set; }
     public Guid? CatalogRequestId { get; private set; }
 
-    // INFO TODO: Task 01 — время, когда была запрошена отмена подтверждённого бронирования
     public DateTimeOffset? CancellationRequestedAt { get; private set; }
 
     // TODO: Task 03 — версия для оптимистичной блокировки (EF Core xmin)
@@ -79,13 +78,9 @@ public class Booking
 
     /// <summary>
     /// Отменить бронирование с учётом бизнес-правил.
-    /// DONE TODO: Task 01 — добавить обработку статуса Confirmed (→ CancellationPending)
     /// </summary>
     public void Cancel(DateOnly currentDate)
     {
-        if (currentDate >= BookedFrom)
-            throw new BusinessException("Нельзя отменить уже начавшееся бронирование");
-        
         switch (Status)
         {
             case BookingStatus.AwaitConfirmation:
@@ -95,9 +90,14 @@ public class Booking
                 break;
 
             case BookingStatus.Confirmed:
+            {
+                if (currentDate >= BookedFrom)
+                    throw new BusinessException("Нельзя отменить уже начавшееся бронирование");
+
                 Status = BookingStatus.CancellationPending;
                 CancellationRequestedAt = DateTimeOffset.UtcNow;
                 break;
+            }
 
             case BookingStatus.None:
             case BookingStatus.Cancelled:
@@ -106,12 +106,8 @@ public class Booking
         }
     }
 
-    // DONE TODO: Task 01 — завершить отмену: CancellationPending → Cancelled
     public void CompleteCancellation()
     {
-        if (Status == BookingStatus.Cancelled)
-            return;
-        
         if (Status != BookingStatus.CancellationPending)
             throw new BusinessException("Некорректный статус для завершения отмены");
             
@@ -119,12 +115,8 @@ public class Booking
         CancellationRequestedAt = null;
     }
 
-    // DONE TODO: Task 01 — откатить отмену: CancellationPending → Confirmed (при ошибке DLQ)
     public void RollbackCancellation()
     {
-        if (Status == BookingStatus.Confirmed)
-            return;
-        
         if (Status != BookingStatus.CancellationPending)
             throw new BusinessException("Некорректный статус для отката отмены");
             

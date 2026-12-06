@@ -53,11 +53,9 @@ public class BookingDbContext : DbContext
                 .HasColumnName("catalog_request_id")
                 .HasColumnType("uuid");
 
-            // DONE TODO: Task 01 — убрать Ignore и настроить маппинг на колонку cancellation_requested_at
             entity.Property(b => b.CancellationRequestedAt)
                 .HasColumnName("cancellation_requested_at")
-                .HasColumnType("timestamptz")
-                .HasPrecision(3)
+                .HasColumnType("timestamp  with time zone")
                 .IsRequired(false);
 
             // TODO: Task 03 — убрать Ignore и настроить маппинг на системную колонку xmin

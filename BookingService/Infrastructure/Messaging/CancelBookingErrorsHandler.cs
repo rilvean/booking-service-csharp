@@ -18,7 +18,6 @@ public class CancelBookingErrorsHandler : IHandleMessages<CancelBookingJobByRequ
         _logger = logger;
     }
 
-    // DONE TODO: Task 01 — реализовать компенсирующую транзакцию (откат отмены бронирования)
     public async Task Handle(CancelBookingJobByRequestIdRequest message)
     {
         _logger.LogInformation(

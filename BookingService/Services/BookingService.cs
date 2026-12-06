@@ -179,7 +179,6 @@ public class BookingService
             booking.Id, booking.Status);
     }
 
-    // DONE TODO: Task 01 — откат отмены бронирования (компенсирующая транзакция)
     public async Task HandleCancellationError(Guid requestId)
     {
         _logger.LogInformation("Получена ошибка отмены бронирования: requestId={RequestId}", requestId);
@@ -188,6 +187,13 @@ public class BookingService
         if (booking is null)
         {
             _logger.LogWarning("Бронирование не найдено по requestId: {RequestId}. Событие проигнорировано.", requestId);
+            return;
+        }
+
+        if (booking.Status != BookingStatus.CancellationPending)
+        {
+            _logger.LogWarning("Бронирование id={Id} имеет некорректный статус: '{Status}' для отмены.",
+                booking.Id, booking.Status);
             return;
         }
         
