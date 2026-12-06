@@ -40,8 +40,7 @@ namespace BookingService.Infrastructure.Data.Migrations
                         .HasColumnName("booked_to");
 
                     b.Property<DateTimeOffset?>("CancellationRequestedAt")
-                        .HasPrecision(3)
-                        .HasColumnType("timestamptz")
+                        .HasColumnType("timestamp  with time zone")
                         .HasColumnName("cancellation_requested_at");
 
                     b.Property<Guid?>("CatalogRequestId")
