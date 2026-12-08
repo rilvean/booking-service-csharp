@@ -6,6 +6,7 @@ namespace BookingService.Infrastructure.Data;
 public class BookingDbContext : DbContext
 {
     public DbSet<Booking> Bookings => Set<Booking>();
+    public DbSet<BookingStatusHistory> BookingStatusHistories => Set<BookingStatusHistory>();
 
     public BookingDbContext(DbContextOptions<BookingDbContext> options) : base(options) { }
 

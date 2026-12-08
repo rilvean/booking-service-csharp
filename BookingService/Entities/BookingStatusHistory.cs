@@ -1,4 +1,3 @@
-// [Task 04] Entity для хранения истории изменений статуса бронирования
 namespace BookingService.Entities;
 
 public class BookingStatusHistory
