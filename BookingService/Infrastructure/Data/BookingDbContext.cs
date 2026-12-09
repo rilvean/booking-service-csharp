@@ -7,6 +7,7 @@ public class BookingDbContext : DbContext
 {
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<BookingStatusHistory> BookingStatusHistories => Set<BookingStatusHistory>();
+    public DbSet<ProcessedEvent> ProcessedEvents => Set<ProcessedEvent>();
 
     public BookingDbContext(DbContextOptions<BookingDbContext> options) : base(options) { }
 
