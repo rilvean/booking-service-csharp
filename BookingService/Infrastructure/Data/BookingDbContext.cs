@@ -6,77 +6,63 @@ namespace BookingService.Infrastructure.Data;
 public class BookingDbContext : DbContext
 {
     public DbSet<Booking> Bookings => Set<Booking>();
+    public DbSet<BookingStatusHistory> BookingStatusHistories => Set<BookingStatusHistory>();
 
     public BookingDbContext(DbContextOptions<BookingDbContext> options) : base(options) { }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Booking>(entity =>
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(BookingDbContext).Assembly);
+    }
+
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = new CancellationToken())
+    {
+        var modifiedBookings = ChangeTracker.Entries<Booking>()
+            .Where(x => x.State is EntityState.Modified
+                && x.Property(b => b.Status).IsModified)
+            .ToList();
+
+        foreach (var booking in modifiedBookings)
         {
-            entity.ToTable("bookings");
+            var historyEntry = BookingStatusHistory.Create(
+                booking.Entity.Id,
+                booking.OriginalValues.GetValue<BookingStatus>(nameof(Booking.Status)),
+                booking.CurrentValues.GetValue<BookingStatus>(nameof(Booking.Status)));
 
-            entity.HasKey(b => b.Id);
+            BookingStatusHistories.Add(historyEntry);
+        }
 
-            entity.Property(b => b.Id)
-                .HasColumnName("id")
-                .UseIdentityByDefaultColumn();
+        var addedBookings = ChangeTracker.Entries<Booking>()
+            .Where(x => x.State is EntityState.Added)
+            .ToList();
 
-            entity.Property(b => b.Status)
-                .HasColumnName("status")
-                .HasConversion<int>()
-                .IsRequired();
+        if (addedBookings.Count == 0)
+            return await base.SaveChangesAsync(cancellationToken);
 
-            entity.Property(b => b.UserId)
-                .HasColumnName("user_id")
-                .IsRequired();
+        await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var result = await base.SaveChangesAsync(cancellationToken);
 
-            entity.Property(b => b.ResourceId)
-                .HasColumnName("resource_id")
-                .IsRequired();
+            foreach (var booking in addedBookings)
+            {
+                var historyEntry = BookingStatusHistory.Create(
+                    booking.Entity.Id,
+                    null,
+                    booking.Entity.Status);
 
-            entity.Property(b => b.BookedFrom)
-                .HasColumnName("booked_from")
-                .HasColumnType("date")
-                .IsRequired();
+                BookingStatusHistories.Add(historyEntry);
+            }
 
-            entity.Property(b => b.BookedTo)
-                .HasColumnName("booked_to")
-                .HasColumnType("date")
-                .IsRequired();
+            await base.SaveChangesAsync(cancellationToken);
 
-            entity.Property(b => b.CreatedAt)
-                .HasColumnName("created_at")
-                .HasColumnType("timestamp with time zone")
-                .IsRequired();
-
-            entity.Property(b => b.CatalogRequestId)
-                .HasColumnName("catalog_request_id")
-                .HasColumnType("uuid");
-
-            entity.Property(b => b.CancellationRequestedAt)
-                .HasColumnName("cancellation_requested_at")
-                .HasColumnType("timestamp with time zone")
-                .IsRequired(false);
-
-            entity.Property(b => b.Version)
-                .IsRowVersion();
-
-            entity.Property(b => b.CancellationRetryCount)
-                .HasColumnName("cancellation_retry_count")
-                .IsRequired();
-
-            entity.HasIndex(b => b.Status)
-                .HasDatabaseName("idx_bookings_status");
-
-            entity.HasIndex(b => b.UserId)
-                .HasDatabaseName("idx_bookings_user_id");
-
-            entity.HasIndex(b => b.ResourceId)
-                .HasDatabaseName("idx_bookings_resource_id");
-            
-            entity.HasIndex(b => b.CancellationRequestedAt)
-                .HasDatabaseName("idx_bookings_cancellation_pending")
-                .HasFilter("status = 4");
-        });
+            await transaction.CommitAsync(cancellationToken);
+            return result;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
     }
 }

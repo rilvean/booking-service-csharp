@@ -107,4 +107,11 @@ public class BookingRepository
                 .Where(x => x.Status == BookingStatus.CancellationPending)
                 .Where(x => cancellationRequestedBefore >= x.CancellationRequestedAt)
                 .ToListAsync();
+
+    public Task<List<BookingStatusHistory>> GetBookingHistoryAsync(long bookingId)
+        => _context.BookingStatusHistories
+            .AsNoTracking()
+            .Where(x => x.BookingId == bookingId)
+            .OrderBy(x => x.ChangedAt)
+            .ToListAsync();
 }
