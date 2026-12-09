@@ -70,4 +70,9 @@ public class BookingController : ControllerBase
     [ProducesResponseType<StatisticsResponse>(StatusCodes.Status200OK)]
     public Task<StatisticsResponse> Statistics()
         => _bookingService.GetStatistics();
+
+    [HttpGet("{id:long}/history")]
+    [ProducesResponseType<List<BookingStatusHistory>>(StatusCodes.Status200OK)]
+    public Task<List<BookingStatusHistory>> GetHistory([FromRoute] long id)
+        => _bookingService.GetBookingHistory(id);
 }

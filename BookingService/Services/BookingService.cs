@@ -265,7 +265,6 @@ public class BookingService
 
     public Task<StatisticsResponse> GetStatistics() => _repository.GetStatisticsAsync();
 
-    // TODO: Task 04 — возвращать историю изменений статусов для указанного бронирования
     public Task<List<Entities.BookingStatusHistory>> GetBookingHistory(long bookingId)
-        => throw new NotImplementedException();
+        => _repository.GetBookingHistoryAsync(bookingId);
 }
