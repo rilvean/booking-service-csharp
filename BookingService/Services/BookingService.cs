@@ -224,7 +224,7 @@ public class BookingService
             return;
         }
 
-        if (booking.Status is not (BookingStatus.AwaitConfirmation or BookingStatus.Confirmed))
+        if (booking.Status is not BookingStatus.AwaitConfirmation)
         {
             _logger.LogWarning("Бронирование id={Id} имеет статус '{Status}'. Событие проигнорировано.",
                 booking.Id, booking.Status);

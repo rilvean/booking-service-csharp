@@ -153,6 +153,7 @@ public class Task05_IdempotencyTests : IntegrationTestBase
             .AddSingleton(BusMock)
             .AddSingleton<ICurrentDateTimeProvider, CurrentDateTimeProvider>()
             .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
+            .AddSingleton<IdempotentMessageHandler>()
             .BuildServiceProvider();
 
         return ActivatorUtilities.CreateInstance<BookingEventsHandler>(services);

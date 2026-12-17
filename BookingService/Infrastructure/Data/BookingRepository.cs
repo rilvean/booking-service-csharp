@@ -66,6 +66,9 @@ public class BookingRepository
         await _context.SaveChangesAsync();
     }
 
+    public Task<int> SaveAsync()
+        => _context.SaveChangesAsync();
+
     public async Task<StatisticsResponse> GetStatisticsAsync()
     {
         var byStatus = await _context.Bookings
@@ -114,4 +117,16 @@ public class BookingRepository
             .Where(x => x.BookingId == bookingId)
             .OrderBy(x => x.ChangedAt)
             .ToListAsync();
+    
+    public Task<bool> IsProcessedEvent(Guid eventId)
+        => _context.ProcessedEvents.AnyAsync(x => x.EventId == eventId);
+    
+    public void AddProcessedEvent(ProcessedEvent @event)
+        => _context.ProcessedEvents.Add(@event);
+    
+    public bool HasChanges()
+        => _context.ChangeTracker.HasChanges();
+    
+    public void ClearContext()
+        => _context.ChangeTracker.Clear();
 }
