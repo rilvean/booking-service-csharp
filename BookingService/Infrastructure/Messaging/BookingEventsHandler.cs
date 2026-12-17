@@ -12,29 +12,24 @@ public class BookingEventsHandler :
     IHandleMessages<BookingJobDenied>
 {
     private readonly Services.BookingService _bookingService;
-    private readonly ILogger<BookingEventsHandler> _logger;
+    private readonly IdempotentMessageHandler _idempotentMessageHandler;
 
-    public BookingEventsHandler(Services.BookingService bookingService, ILogger<BookingEventsHandler> logger)
+    public BookingEventsHandler(Services.BookingService bookingService,
+        IdempotentMessageHandler idempotentMessageHandler)
     {
         _bookingService = bookingService;
-        _logger = logger;
+        _idempotentMessageHandler = idempotentMessageHandler;
     }
 
-    public async Task Handle(BookingJobConfirmed message)
-    {
-        _logger.LogInformation(
-            "Получено событие BookingJobConfirmed: eventId={EventId}, requestId={RequestId}",
-            message.EventId, message.RequestId);
+    public Task Handle(BookingJobConfirmed message)
+        => _idempotentMessageHandler.Handle(
+            (message.EventId, message.RequestId, nameof(BookingJobConfirmed)),
+            () => _bookingService.HandleBookingJobConfirmed(message.RequestId)
+        );
 
-        await _bookingService.HandleBookingJobConfirmed(message.RequestId);
-    }
-
-    public async Task Handle(BookingJobDenied message)
-    {
-        _logger.LogInformation(
-            "Получено событие BookingJobDenied: eventId={EventId}, requestId={RequestId}",
-            message.EventId, message.RequestId);
-
-        await _bookingService.HandleBookingJobDenied(message.RequestId);
-    }
+    public Task Handle(BookingJobDenied message)
+        => _idempotentMessageHandler.Handle(
+            (message.EventId, message.RequestId, nameof(BookingJobDenied)),
+            () => _bookingService.HandleBookingJobDenied(message.RequestId)
+        );
 }

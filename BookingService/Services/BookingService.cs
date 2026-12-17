@@ -224,6 +224,13 @@ public class BookingService
             return;
         }
 
+        if (booking.Status is not BookingStatus.AwaitConfirmation)
+        {
+            _logger.LogWarning("Бронирование id={Id} имеет статус '{Status}'. Событие проигнорировано.",
+                booking.Id, booking.Status);
+            return;
+        }
+        
         _logger.LogInformation("Найдено бронирование: id={Id}, статус={Status}. Отменяем...",
             booking.Id, booking.Status);
 

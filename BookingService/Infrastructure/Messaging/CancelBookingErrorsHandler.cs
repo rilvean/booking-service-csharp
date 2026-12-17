@@ -10,20 +10,18 @@ namespace BookingService.Infrastructure.Messaging;
 public class CancelBookingErrorsHandler : IHandleMessages<CancelBookingJobByRequestIdRequest>
 {
     private readonly Services.BookingService _bookingService;
-    private readonly ILogger<CancelBookingErrorsHandler> _logger;
+    private readonly IdempotentMessageHandler _idempotentMessageHandler;
 
-    public CancelBookingErrorsHandler(Services.BookingService bookingService, ILogger<CancelBookingErrorsHandler> logger)
+    public CancelBookingErrorsHandler(Services.BookingService bookingService,
+        IdempotentMessageHandler idempotentMessageHandler)
     {
         _bookingService = bookingService;
-        _logger = logger;
+        _idempotentMessageHandler = idempotentMessageHandler;
     }
 
-    public async Task Handle(CancelBookingJobByRequestIdRequest message)
-    {
-        _logger.LogInformation(
-            "Получено событие CancelBookingJobByRequestId: eventId={EventId}, requestId={RequestId}",
-            message.EventId, message.RequestId);
-        
-        await _bookingService.HandleCancellationError(message.RequestId);
-    }
+    public Task Handle(CancelBookingJobByRequestIdRequest message)
+        => _idempotentMessageHandler.Handle(
+            (message.EventId, message.RequestId, nameof(CancelBookingJobByRequestIdRequest)),
+            () => _bookingService.HandleCancellationError(message.RequestId)
+        );
 }

@@ -54,6 +54,7 @@ builder.Services.AddHostedService<StuckCancellationsJob>();
 // ---- Messaging (Rebus + RabbitMQ) ----
 builder.Services.AddSingleton(rabbitMqSettings);
 builder.Services.AddScoped<BookingEventPublisher>();
+builder.Services.AddScoped<IdempotentMessageHandler>();
 
 builder.Services.AddRebus(
     configure => configure
