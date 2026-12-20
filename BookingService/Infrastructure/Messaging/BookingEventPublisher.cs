@@ -50,4 +50,15 @@ public class BookingEventPublisher
 
         _logger.LogInformation("Команда CancelBookingJob отправлена в RabbitMQ");
     }
+
+    public async Task PublishStatusChanged(BookingStatusChangedEvent @event)
+    {
+        _logger.LogInformation(
+            "Публикация события BookingStatusChangedEvent: bookingId={BookingId}",
+            @event.BookingId);
+        
+        await _bus.Publish(@event);
+        
+        _logger.LogInformation("Событие BookingStatusChangedEvent отправлено в RabbitMQ");
+    }
 }

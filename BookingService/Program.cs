@@ -73,6 +73,7 @@ builder.Services.AddRebus(
             .AddWithCustomName<CancelBookingJobByRequestIdRequest>(CatalogMessageTypeNames.CancelBookingJobByRequestIdRequest)
             .AddWithCustomName<BookingJobConfirmed>(CatalogMessageTypeNames.BookingJobConfirmed)
             .AddWithCustomName<BookingJobDenied>(CatalogMessageTypeNames.BookingJobDenied)
+            .AddWithCustomName<BookingStatusChangedEvent>(rabbitMqSettings.MessageTypes["BookingStatusChanged"])
             .AllowFallbackToDefaultConvention())
         .Options(o => o.Register<ITopicNameConvention>(
             c => new MessageTypeNameTopicConvention(c.Get<IMessageTypeNameConvention>()))),
