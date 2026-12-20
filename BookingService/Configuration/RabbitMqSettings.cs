@@ -15,4 +15,6 @@ public class RabbitMqSettings
 
     /// <summary>Topic exchange для публикации/подписки (должен совпадать с Catalog Service)</summary>
     public string TopicExchange { get; set; } = "booking-service-topics";
+
+    public Dictionary<string, string> MessageTypes { get; set; } = new();
 }
