@@ -58,9 +58,7 @@ public class BookingService
 
         var requestId = Guid.NewGuid();
         booking.SetCatalogRequestId(requestId);
-
-        await _repository.SaveAsync(booking);
-
+        
         var command = new CreateBookingJobRequest
         {
             EventId = Guid.NewGuid(),
@@ -70,8 +68,10 @@ public class BookingService
             EndDate = booking.BookedTo
         };
 
-        await _publisher.PublishCreateBookingJob(command);
+        _publisher.PublishCreateBookingJob(command);
 
+        await _repository.SaveAsync(booking);
+        
         _logger.LogInformation("Создано бронирование с ID: {Id}, requestId: {RequestId}", booking.Id, requestId);
 
         return booking.Id;
@@ -89,8 +89,6 @@ public class BookingService
         var oldStatus = booking.Status;
         var currentDate = DateOnly.FromDateTime(_dateTimeProvider.UtcNow().UtcDateTime);
         booking.Cancel(currentDate);
-
-        await _repository.SaveAsync(booking);
         
         var @event = new BookingStatusChangedEvent
         {
@@ -99,7 +97,7 @@ public class BookingService
             NewStatus = booking.Status,
             ChangedAt = _dateTimeProvider.UtcNow()
         };
-        await _publisher.PublishStatusChanged(@event);
+        _publisher.PublishStatusChanged(@event);
 
         if (booking.CatalogRequestId is not null)
         {
@@ -109,8 +107,10 @@ public class BookingService
                 RequestId = booking.CatalogRequestId.Value
             };
 
-            await _publisher.PublishCancelBookingJob(command);
+            _publisher.PublishCancelBookingJob(command);
         }
+
+        await _repository.SaveAsync(booking);
 
         _logger.LogInformation("Инициирована отмена бронирования с ID: {Id}, новый статус: {Status}",
             id, booking.Status);
@@ -134,9 +134,10 @@ public class BookingService
         };
 
         booking.UpdateCancellationRequestedAt(_dateTimeProvider);
-        await _repository.SaveAsync(booking);
         
-        await _publisher.PublishCancelBookingJob(command);
+        _publisher.PublishCancelBookingJob(command);
+        
+        await _repository.SaveAsync(booking);
         
         _logger.LogInformation("Повторяем попытку обработать зависшую отмену у брони id={Id}", booking.Id);
     }
@@ -198,7 +199,6 @@ public class BookingService
             {
                 var oldStatus = booking.Status;
                 booking.Confirm();
-                await _repository.SaveAsync(booking);
                 
                 var @event = new BookingStatusChangedEvent
                 {
@@ -207,8 +207,10 @@ public class BookingService
                     NewStatus = booking.Status,
                     ChangedAt = _dateTimeProvider.UtcNow()
                 };
-                await _publisher.PublishStatusChanged(@event);
+                _publisher.PublishStatusChanged(@event);
 
+                await _repository.SaveAsync(booking);
+                
                 _logger.LogInformation("Бронирование успешно подтверждено: id={Id}, новый статус={Status}",
                     booking.Id, booking.Status);
                 return;
@@ -221,9 +223,12 @@ public class BookingService
                     throw;
                 }
                 
-                foreach (var entry in ex.Entries)
+                _repository.ClearContext();
+                booking = await _repository.FindByCatalogRequestIdAsync(requestId);
+                if (booking is null)
                 {
-                    await entry.ReloadAsync();
+                    _logger.LogWarning("Бронирование не найдено по requestId: {RequestId}. Событие проигнорировано.", requestId);
+                    return;
                 }
             }
         }
@@ -257,7 +262,6 @@ public class BookingService
         var oldStatus = booking.Status;
         var currentDate = DateOnly.FromDateTime(_dateTimeProvider.UtcNow().UtcDateTime);
         booking.Cancel(currentDate);
-        await _repository.SaveAsync(booking);
         
         var @event = new BookingStatusChangedEvent
         {
@@ -266,8 +270,10 @@ public class BookingService
             NewStatus = booking.Status,
             ChangedAt = _dateTimeProvider.UtcNow()
         };
-        await _publisher.PublishStatusChanged(@event);
-
+        _publisher.PublishStatusChanged(@event);
+        
+        await _repository.SaveAsync(booking);
+        
         _logger.LogInformation("Бронирование успешно отменено: id={Id}, новый статус={Status}",
             booking.Id, booking.Status);
     }
@@ -292,7 +298,6 @@ public class BookingService
         
         var oldStatus = booking.Status;
         booking.RollbackCancellation();
-        await _repository.SaveAsync(booking);
         
         var @event = new BookingStatusChangedEvent
         {
@@ -301,8 +306,10 @@ public class BookingService
             NewStatus = booking.Status,
             ChangedAt = _dateTimeProvider.UtcNow()
         };
-        await _publisher.PublishStatusChanged(@event);
+        _publisher.PublishStatusChanged(@event);
             
+        await _repository.SaveAsync(booking);
+        
         _logger.LogInformation("Успешный откат ошибки отмены бронирования: id={Id}, новый статус={Status}",
             booking.Id, booking.Status);
     }

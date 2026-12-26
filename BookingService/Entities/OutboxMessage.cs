@@ -12,13 +12,17 @@ public class OutboxMessage
 
     private OutboxMessage() { }
 
-    public static OutboxMessage Create<T>(T message, DateTimeOffset createdAt) =>
-        new()
+    public static OutboxMessage Create<T>(T message, DateTimeOffset? createdAt)
+    {
+        var dt = createdAt ?? DateTimeOffset.UtcNow;
+        
+        return new OutboxMessage
         {
             Payload = JsonSerializer.Serialize(message),
-            CreatedAt = createdAt,
+            CreatedAt = dt,
             MessageType = typeof(T).FullName!,
         };
+    }
 
     public void Process(DateTimeOffset processedAt)
     {
