@@ -22,6 +22,8 @@ var rabbitMqSettings = builder.Configuration
     .GetSection("RabbitMq")
     .Get<RabbitMqSettings>()!;
 
+builder.Services.Configure<OutboxSettings>(builder.Configuration.GetSection(nameof(OutboxSettings)));
+
 // ---- Controllers & OpenAPI ----
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -50,6 +52,7 @@ builder.Services.AddSingleton<ICurrentDateTimeProvider, CurrentDateTimeProvider>
 
 // ---- Background Workers ----
 builder.Services.AddHostedService<StuckCancellationsJob>();
+builder.Services.AddHostedService<OutboxProcessorJob>();
 
 // ---- Messaging (Rebus + RabbitMQ) ----
 builder.Services.AddSingleton(rabbitMqSettings);
