@@ -79,6 +79,14 @@ namespace BookingService.Infrastructure.Data.Migrations
                         .HasDatabaseName("idx_bookings_cancellation_pending")
                         .HasFilter("status = 4");
 
+                    b.HasIndex("CatalogRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("idx_bookings_catalog_request_id");
+
+                    b.HasIndex("CreatedAt")
+                        .IsDescending()
+                        .HasDatabaseName("idx_bookings_created_at");
+
                     b.HasIndex("ResourceId")
                         .HasDatabaseName("idx_bookings_resource_id");
 
@@ -87,6 +95,12 @@ namespace BookingService.Infrastructure.Data.Migrations
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("idx_bookings_user_id");
+
+                    b.HasIndex("UserId", "Status")
+                        .HasDatabaseName("idx_bookings_user_id_status");
+
+                    b.HasIndex("ResourceId", "BookedFrom", "BookedTo")
+                        .HasDatabaseName("idx_bookings_resource_id_dates");
 
                     b.ToTable("bookings", (string)null);
                 });

@@ -72,5 +72,19 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
         builder.HasIndex(b => b.CancellationRequestedAt)
             .HasDatabaseName("idx_bookings_cancellation_pending")
             .HasFilter("status = 4");
+
+        builder.HasIndex(x => x.CatalogRequestId)
+            .HasDatabaseName("idx_bookings_catalog_request_id")
+            .IsUnique();
+
+        builder.HasIndex(x => new { x.UserId, x.Status })
+            .HasDatabaseName("idx_bookings_user_id_status");
+
+        builder.HasIndex(x => new { x.ResourceId, x.BookedFrom, x.BookedTo })
+            .HasDatabaseName("idx_bookings_resource_id_dates");
+        
+        builder.HasIndex(x => x.CreatedAt)
+            .HasDatabaseName("idx_bookings_created_at")
+            .IsDescending();
     }
 }
