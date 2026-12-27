@@ -144,4 +144,22 @@ public class Task08_QueryOptimizationTests : IntegrationTestBase
             because: "После оптимизации запросов таблица bookings должна иметь минимум 6 индексов: " +
                      "4 существующих + как минимум 2 новых (catalog_request_id, составной)");
     }
+    
+    [Theory]
+    [InlineData("idx_bookings_catalog_request_id")]
+    [InlineData("idx_bookings_user_id_status")]
+    [InlineData("idx_bookings_resource_id_dates")]
+    [InlineData("idx_bookings_created_at")]
+    public async Task RequiredIndex_Exists(string indexName)
+    {
+          var count = await Context.Database.SqlQuery<int>(
+                  $"""
+                  SELECT COUNT(*)::int AS "Value"
+                  FROM pg_indexes
+                  WHERE tablename = 'bookings' AND indexname = {indexName}
+                  """)
+              .SingleAsync();
+
+        count.Should().Be(1, because: $"индекс {indexName} должен быть создан миграцией");
+    }
 }
